@@ -28,8 +28,13 @@ To get the complete history of a parkrunner, you need their unique
 parkrun ID. You can find this ID in the URL of their results page (e.g.,
 `https://www.parkrun.org.uk/parkrunner/1674/`).
 
-The `get_all_runs()` function takes a Parkrunner ID and returns a list
+The `get_all_runs()` function takes a parkrunner ID and returns a list
 containing the runner’s name, ID, and a data frame of all their results.
+
+HTTP, network, and parsing failures raise errors to the caller instead of
+returning `NULL`. HTTP errors include the status code and requested URL.
+An outer `tryCatch()` can capture these failures. A server response such
+as HTTP 405 still prevents results from being retrieved.
 
 ``` r
 parkrunner_id <- 1674
