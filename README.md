@@ -68,14 +68,14 @@ print(head(event_results$volunteers))
 
 All three scrapers (`get_all_runs()`, `get_result()`, and `get_event_history()`)
 support `browser_fallback` and `browser_timeout`. When enabled, HTTP 403 or 405
-starts a separate Chrome session and passes the loaded HTML to the existing
+starts a visible Chrome window and passes the loaded HTML to the existing
 parser. Other HTTP errors and network failures do not trigger the fallback.
 
-The fallback requires the optional `chromote` package and an installed Chrome
-or Chromium browser. It is enabled by default only in interactive R sessions.
-An interactive viewer allows manual CAPTCHA completion; the package does not
-solve CAPTCHAs or use cookies from the user's existing browser. Browser access
-can still be refused.
+The fallback requires the optional `chromote` and `processx` packages, an
+installed Chrome or Chromium browser, and a graphical desktop. It is enabled
+by default only in interactive R sessions. Chrome uses a new temporary profile,
+not headless mode or the user's existing browser profile. Any CAPTCHA must be
+completed manually in that window. Browser access can still be refused.
 
 ``` r
 runner_history <- get_all_runs(
@@ -85,10 +85,11 @@ runner_history <- get_all_runs(
 )
 ```
 
-`browser_timeout` limits navigation and, separately, the wait for results after
-navigation, in seconds. The browser session closes on success, error, or
-interruption. Unattended jobs default to HTTP-only retrieval; an explicit
-`browser_fallback = TRUE` can work only if no manual challenge is needed.
+`browser_timeout` limits browser startup, navigation, and the wait for results
+after navigation separately, in seconds. The browser process and temporary
+profile are cleaned up on success, error, or interruption. Unattended jobs
+default to HTTP-only retrieval; an explicit `browser_fallback = TRUE` requires
+a graphical desktop and can work only if no manual challenge is needed.
 `browser_fallback = FALSE` preserves HTTP-only behavior. Browser failures
 include the original HTTP status and URL.
 

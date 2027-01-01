@@ -39,13 +39,10 @@ read_parkrun_page <- function(
 }
 
 read_parkrun_browser <- function(url, timeout, ready) {
-  if (!requireNamespace("chromote", quietly = TRUE)) {
-    stop("Browser retrieval requires the optional 'chromote' package.")
-  }
-
-  browser <- chromote::Chromote$new()
-  on.exit(browser$close(), add = TRUE)
-  session <- browser$new_session()
+  connection <- new_parkrun_browser(timeout)
+  on.exit(connection$close(), add = TRUE)
+  session <- connection$session
+  message("Visible Chrome window opened. Complete any CAPTCHA manually.")
   session$Page$enable()
   loaded <- session$Page$loadEventFired(wait_ = FALSE, timeout_ = timeout)
   navigation <- session$Page$navigate(as.character(url), timeout_ = timeout)
@@ -53,11 +50,6 @@ read_parkrun_browser <- function(url, timeout, ready) {
     stop(navigation$errorText)
   }
   session$wait_for(loaded)
-
-  if (interactive()) {
-    message("Browser viewer opened. Complete any CAPTCHA manually.")
-    session$view()
-  }
 
   deadline <- Sys.time() + timeout
   repeat {
@@ -82,4 +74,62 @@ read_parkrun_browser <- function(url, timeout, ready) {
     }
     Sys.sleep(min(0.5, remaining))
   }
+}
+
+new_parkrun_browser <- function(timeout) {
+  if (!requireNamespace("chromote", quietly = TRUE)) {
+    stop("Browser retrieval requires the optional 'chromote' package.")
+  }
+  if (!requireNamespace("processx", quietly = TRUE)) {
+    stop("Browser retrieval requires the optional 'processx' package.")
+  }
+
+  profile <- tempfile("parkrun-visible-profile-")
+  if (!dir.create(profile)) {
+    stop("Could not create a temporary Chrome profile.")
+  }
+  process <- NULL
+  browser <- NULL
+  close <- function() {
+    on.exit(unlink(profile, recursive = TRUE), add = TRUE)
+    on.exit({
+      if (!is.null(process) && process$is_alive()) process$kill_tree()
+    }, add = TRUE, after = FALSE)
+    if (!is.null(browser)) browser$close()
+  }
+  owned <- TRUE
+  on.exit(if (owned) close(), add = TRUE)
+
+  # chromote's local launcher always adds --headless, so launch Chrome directly.
+  process <- processx::process$new(
+    chromote::find_chrome(),
+    c(
+      "--remote-debugging-port=0",
+      paste0("--user-data-dir=", profile),
+      "--no-first-run", "--no-default-browser-check", "about:blank"
+    ),
+    supervise = TRUE, stdout = "|", stderr = "|"
+  )
+  port_file <- file.path(profile, "DevToolsActivePort")
+  deadline <- Sys.time() + timeout
+  repeat {
+    if (!process$is_alive()) {
+      stop("Visible Chrome exited before its debugging connection was ready.")
+    }
+    if (file.exists(port_file)) {
+      port <- suppressWarnings(as.integer(readLines(port_file, warn = FALSE)[1]))
+      if (!is.na(port) && port > 0L && port <= 65535L) break
+    }
+    if (Sys.time() >= deadline) {
+      stop("Timed out waiting for the visible Chrome debugging connection.")
+    }
+    Sys.sleep(0.1)
+  }
+
+  browser <- chromote::Chromote$new(
+    browser = chromote::ChromeRemote$new(host = "127.0.0.1", port = port)
+  )
+  session <- browser$new_session()
+  owned <- FALSE
+  list(session = session, close = close)
 }

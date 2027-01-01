@@ -9,21 +9,22 @@
 #' @param as_Date Return dates as Date
 #' @param browser_fallback Use a Chrome browser when HTTP 403 or 405 blocks the
 #'   request. Defaults to `interactive()`. Requires the optional `chromote`
-#'   package and an installed Chrome or Chromium browser.
+#'   and `processx` packages and an installed Chrome or Chromium browser.
 #' @param browser_timeout Maximum seconds to wait for browser results after
 #'   navigation. Defaults to 120.
 #'
 #' @return A list of class `parkrun_results` containing the runner's name, ID, and a data frame of results.
 #' @details HTTP, network, and parsing errors are raised to the caller. Non-200
 #'   responses include the HTTP status code and requested URL in the error.
-#'   In interactive R sessions, the browser fallback opens a viewer where any
-#'   CAPTCHA must be completed manually. It does not solve CAPTCHAs or copy
-#'   cookies from another browser. Non-interactive sessions do not enable the
-#'   fallback by default. Browser failures retain the original HTTP error.
+#'   The browser fallback opens a visible Chrome window with a temporary profile
+#'   where any CAPTCHA must be completed manually. It does not use headless
+#'   Chrome, solve CAPTCHAs, or copy cookies from another browser. It requires
+#'   a graphical desktop. Non-interactive sessions do not enable the fallback
+#'   by default. Browser failures retain the original HTTP error.
 #' @export
 #' @importFrom stringr str_remove_all str_extract str_trim str_sub
 #' @importFrom httr GET add_headers status_code content
-#' @importFrom rvest read_html html_elements html_table html_nodes html_attr html_text2
+#' @importFrom rvest read_html html_element html_elements html_table html_nodes html_attr html_text2
 #' @importFrom janitor clean_names
 #' @importFrom stringi stri_trans_general
 #' @importFrom dplyr mutate rename select
@@ -62,10 +63,11 @@ get_all_runs = function(
   tables <- html |> html_elements("table#results")
   results = tables[[3]] |> html_table()
   href = tables[[3]] |>
-    html_nodes("a") |>
+    html_elements(xpath = ".//tr[td]") |>
+    html_element("td:nth-child(3) a") |>
     html_attr("href")
 
-  results$url <- href[seq(3, length(href) + 2, by = 3)]
+  results$url <- href
 
   results$short <- stringr::str_extract(results$url, "(?<=org.uk/)[^/]+")
 

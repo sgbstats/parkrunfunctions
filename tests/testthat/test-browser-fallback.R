@@ -3,9 +3,9 @@ browser_fixture <- function(page) {
     runs = paste0(
       "<h2>Example RUNNER (A493595)</h2>",
       "<table id='results'></table><table id='results'></table>",
-      "<table id='results'><tr><th>Event</th><th>Run Date</th>",
+      "<table id='results'><tr><th><a href='#sort'>Event</a></th><th>Run Date</th>",
       "<th>Run Number</th><th>Time</th><th>PB</th></tr><tr>",
-      "<td><a href='/nonsuch/'>Nonsuch</a></td>",
+      "<td><a href='/nonsuch/'>Nonsuch</a><a href='#icon'>Icon</a></td>",
       "<td><a href='/nonsuch/results/86/'>01/01/2027</a></td>",
       "<td><a href='https://www.parkrun.org.uk/nonsuch/results/86/'>86</a></td>",
       "<td>25:00</td><td></td></tr></table>"
@@ -34,11 +34,9 @@ mock_parkrun_browser <- function(
   html, navigation_error = NULL, evaluation_error = FALSE,
   .env = parent.frame()
 ) {
-  skip_if_not_installed("chromote")
   state <- new.env(parent = emptyenv())
   state$closed <- 0L
   state$reads <- 0L
-  state$views <- 0L
   state$url <- NULL
   session <- list(
     Page = list(
@@ -50,7 +48,6 @@ mock_parkrun_browser <- function(
       }
     ),
     wait_for = function(...) NULL,
-    view = function() state$views <- state$views + 1L,
     Runtime = list(evaluate = function(...) {
       state$reads <- state$reads + 1L
       if (evaluation_error) {
@@ -60,11 +57,11 @@ mock_parkrun_browser <- function(
     })
   )
   local_mocked_bindings(
-    Chromote = list(new = function() list(
-      new_session = function() session,
+    new_parkrun_browser = function(timeout) list(
+      session = session,
       close = function() state$closed <- state$closed + 1L
-    )),
-    .package = "chromote", .env = .env
+    ),
+    .env = .env
   )
   state
 }
@@ -258,4 +255,98 @@ test_that("shared retrieval preserves existing HTTP timeout settings", {
   html <- browser_fixture("runs")
   get_all_runs(493595)
   expect_length(configs, 1L)
+})
+
+test_that("visible Chrome uses an isolated profile and cleans up its process", {
+  skip_if_not_installed("chromote")
+  skip_if_not_installed("processx")
+  state <- new.env(parent = emptyenv())
+  fail_session <- FALSE
+  fail_close <- FALSE
+  local_mocked_bindings(
+    process = list(new = function(command, args, ...) {
+      state$args <- args
+      state$profile <- sub(
+        "--user-data-dir=", "", args[startsWith(args, "--user-data-dir=")],
+        fixed = TRUE
+      )
+      state$alive <- TRUE
+      state$closed <- FALSE
+      writeLines("9222", file.path(state$profile, "DevToolsActivePort"))
+      list(
+        is_alive = function() state$alive,
+        kill_tree = function() state$alive <- FALSE
+      )
+    }),
+    .package = "processx"
+  )
+  local_mocked_bindings(
+    find_chrome = function() "chrome",
+    ChromeRemote = list(new = function(host, port) {
+      expect_equal(host, "127.0.0.1")
+      expect_equal(port, 9222L)
+      list()
+    }),
+    Chromote = list(new = function(browser) list(
+      new_session = function() {
+        if (fail_session) stop("Session failed")
+        list()
+      },
+      close = function() {
+        state$closed <- TRUE
+        if (fail_close) stop("Close failed")
+      }
+    )),
+    .package = "chromote"
+  )
+  connection <- new_parkrun_browser(1)
+  expect_true(state$alive)
+  expect_true(dir.exists(state$profile))
+  expect_false(any(startsWith(state$args, "--headless")))
+  expect_true("--remote-debugging-port=0" %in% state$args)
+  connection$close()
+  expect_false(state$alive)
+  expect_true(state$closed)
+  expect_false(dir.exists(state$profile))
+
+  fail_session <- TRUE
+  expect_error(new_parkrun_browser(1), "Session failed", fixed = TRUE)
+  expect_false(state$alive)
+  expect_true(state$closed)
+  expect_false(dir.exists(state$profile))
+
+  fail_session <- FALSE
+  fail_close <- TRUE
+  connection <- new_parkrun_browser(1)
+  expect_error(connection$close(), "Close failed", fixed = TRUE)
+  expect_false(state$alive)
+  expect_false(dir.exists(state$profile))
+})
+
+test_that("visible Chrome startup failure removes its temporary profile", {
+  skip_if_not_installed("chromote")
+  skip_if_not_installed("processx")
+  profile <- NULL
+  alive <- FALSE
+  local_mocked_bindings(
+    process = list(new = function(command, args, ...) {
+      profile <<- sub(
+        "--user-data-dir=", "", args[startsWith(args, "--user-data-dir=")],
+        fixed = TRUE
+      )
+      list(is_alive = function() alive, kill_tree = function() alive <<- FALSE)
+    }),
+    .package = "processx"
+  )
+  local_mocked_bindings(find_chrome = function() "chrome", .package = "chromote")
+  expect_error(new_parkrun_browser(1), "Visible Chrome exited", fixed = TRUE)
+  expect_false(dir.exists(profile))
+
+  alive <- TRUE
+  expect_error(
+    new_parkrun_browser(0.01),
+    "Timed out waiting for the visible Chrome debugging connection", fixed = TRUE
+  )
+  expect_false(alive)
+  expect_false(dir.exists(profile))
 })
