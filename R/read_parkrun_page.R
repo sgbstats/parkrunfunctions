@@ -19,8 +19,11 @@ read_parkrun_page <- function(
   }
   status <- httr::status_code(response)
   if (status == 200) {
-    return(httr::content(response, as = "text", encoding = "UTF-8") |>
-      rvest::read_html())
+    return(list(
+      html = httr::content(response, as = "text", encoding = "UTF-8") |>
+        rvest::read_html(),
+      metadata = list(retrieval_method = "http")
+    ))
   }
 
   request_error <- sprintf("Request failed [%d] for %s", status, url)
@@ -28,7 +31,7 @@ read_parkrun_page <- function(
     stop(request_error)
   }
   message(request_error, "; trying browser-assisted retrieval.")
-  tryCatch(
+  html <- tryCatch(
     read_parkrun_browser(url, browser_timeout, browser_ready),
     error = function(e) {
       stop(sprintf(
@@ -36,6 +39,7 @@ read_parkrun_page <- function(
       ), call. = FALSE)
     }
   )
+  list(html = html, metadata = list(retrieval_method = "browser"))
 }
 
 read_parkrun_browser <- function(url, timeout, ready) {

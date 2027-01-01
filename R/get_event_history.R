@@ -8,6 +8,8 @@
 #' @param headers A named character vector of HTTP headers to use for the request.
 #' @inheritParams get_all_runs
 #' @inherit get_all_runs details
+#' @return A list of class `parkrun_event_history` containing the event history,
+#'   event name, and retrieval metadata.
 
 #' @export
 #' @importFrom httr GET add_headers timeout status_code content
@@ -33,13 +35,14 @@ get_event_history = function(
     }
     url = glue::glue("https://{domain}/{event}/results/eventhistory/")
   }
-  html <- read_parkrun_page(
+  page <- read_parkrun_page(
     url, headers, browser_fallback, browser_timeout,
     browser_ready = function(html) {
       length(rvest::html_elements(html, "table.Results-table")) > 0L
     },
     http_timeout = 15
   )
+  html <- page$html
   tryCatch(
     {
       tables <- html |> html_element("table.Results-table")
@@ -85,7 +88,8 @@ get_event_history = function(
       structure(
         list(
           "history" = results,
-          "name" = extract_segment(url)
+          "name" = extract_segment(url),
+          "metadata" = page$metadata
         ),
         class = c("parkrun_event_history")
       )

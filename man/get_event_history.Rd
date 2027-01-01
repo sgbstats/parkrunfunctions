@@ -33,6 +33,10 @@ and \code{processx} packages and an installed Chrome or Chromium browser.}
 \item{browser_timeout}{Maximum seconds to wait for browser results after
 navigation. Defaults to 120.}
 }
+\value{
+A list of class \code{parkrun_event_history} containing the event history,
+event name, and retrieval metadata.
+}
 \description{
 Scrapes the event history table from a parkrun event URL.
 }
@@ -44,4 +48,6 @@ where any CAPTCHA must be completed manually. It does not use headless
 Chrome, solve CAPTCHAs, or copy cookies from another browser. It requires
 a graphical desktop. Non-interactive sessions do not enable the fallback
 by default. Browser failures retain the original HTTP error.
+The returned \code{metadata$retrieval_method} is \code{"http"} for a direct HTTP
+response or \code{"browser"} for the visible Chrome fallback.
 }

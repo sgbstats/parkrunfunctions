@@ -96,6 +96,9 @@ a graphical desktop and can work only if no manual challenge is needed.
 `browser_fallback = FALSE` preserves HTTP-only behavior. Browser failures
 include the original HTTP status and URL.
 
+All three scrapers return `metadata$retrieval_method`: `"http"` for a direct
+HTTP response or `"browser"` for the visible Chrome fallback.
+
 The results contain name, id, time and age grade.
 ## License
 

@@ -13,7 +13,8 @@
 #' @param browser_timeout Maximum seconds to wait for browser results after
 #'   navigation. Defaults to 120.
 #'
-#' @return A list of class `parkrun_results` containing the runner's name, ID, and a data frame of results.
+#' @return A list of class `parkrun_results` containing the runner's name, ID,
+#'   a data frame of results, and retrieval metadata.
 #' @details HTTP, network, and parsing errors are raised to the caller. Non-200
 #'   responses include the HTTP status code and requested URL in the error.
 #'   The browser fallback opens a visible Chrome window with a temporary profile
@@ -21,6 +22,8 @@
 #'   Chrome, solve CAPTCHAs, or copy cookies from another browser. It requires
 #'   a graphical desktop. Non-interactive sessions do not enable the fallback
 #'   by default. Browser failures retain the original HTTP error.
+#'   The returned `metadata$retrieval_method` is `"http"` for a direct HTTP
+#'   response or `"browser"` for the visible Chrome fallback.
 #' @export
 #' @importFrom stringr str_remove_all str_extract str_trim str_sub
 #' @importFrom httr GET add_headers status_code content
@@ -52,7 +55,7 @@ get_all_runs = function(
   id = stringr::str_remove_all(as.character(id), "\\D")
 
   url = glue::glue("https://www.parkrun.org.uk/parkrunner/{id}/all/")
-  html <- read_parkrun_page(
+  page <- read_parkrun_page(
     url, headers, browser_fallback, browser_timeout,
     browser_ready = function(html) {
       heading <- rvest::html_elements(html, "h2") |> rvest::html_text2()
@@ -60,6 +63,7 @@ get_all_runs = function(
         any(grepl(paste0("(A", id, ")"), heading, fixed = TRUE))
     }
   )
+  html <- page$html
   tables <- html |> html_elements("table#results")
   results = tables[[3]] |> html_table()
   href = tables[[3]] |>
@@ -105,7 +109,10 @@ get_all_runs = function(
     str_sub(2) |>
     as.numeric()
 
-  out = list(name = name, id = id, results = results |> dplyr::select(-pb))
+  out = list(
+    name = name, id = id, results = results |> dplyr::select(-pb),
+    metadata = page$metadata
+  )
 
   structure(out, class = "parkrun_results")
 }

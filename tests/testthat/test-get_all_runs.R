@@ -47,6 +47,7 @@ test_that("get_all_runs preserves results and ID precedence", {
     expect_type(res$results$time, "character")
     expect_type(res$results$event_date, "character")
     expect_false("pb" %in% names(res$results))
+    expect_equal(res$metadata$retrieval_method, "http")
   }
 
   res <- get_all_runs("A493595", as_hms = TRUE, as_Date = TRUE)

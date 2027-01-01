@@ -17,11 +17,12 @@
 #' @inherit get_all_runs details
 #'
 #'
-#' @return A list containing two elements:
+#' @return A list containing four elements:
 #' \describe{
 #'   \item{results}{A data frame (tibble) with parkrun results (position, parkrunner, time, ag, id).}
 #'   \item{volunteers}{A dataframe with volunteer IDs and names.}
 #'   \item{date}{The date of the event in ISO format (YYYY-MM-DD).}
+#'   \item{metadata}{Retrieval metadata, including the method used.}
 #'
 #' }
 #' @export
@@ -82,7 +83,7 @@ get_result <- function(
     }
   }
 
-  html <- read_parkrun_page(
+  page <- read_parkrun_page(
     url, headers, browser_fallback, browser_timeout,
     browser_ready = function(html) {
       length(rvest::html_elements(html, "div.Results.Results table")) > 0L &&
@@ -90,6 +91,7 @@ get_result <- function(
     },
     http_timeout = timeout
   )
+  html <- page$html
 
   tryCatch(
     {
@@ -189,7 +191,8 @@ get_result <- function(
         list(
           results = results,
           volunteers = volunteers_out,
-          date = event_date
+          date = event_date,
+          metadata = page$metadata
         ),
         class = "parkrun_results"
       )

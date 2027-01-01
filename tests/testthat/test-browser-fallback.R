@@ -82,6 +82,7 @@ test_that("all scrapers parse browser results after HTTP 403 and 405", {
       "trying browser-assisted"
     )
     expect_equal(runs$id, 493595)
+    expect_equal(runs$metadata$retrieval_method, "browser")
     expect_equal(runs$results$short, "nonsuch")
     expect_equal(as.numeric(runs$results$time), 1500)
     expect_equal(runs$results$event_date, as.Date("2027-01-01"))
@@ -96,6 +97,7 @@ test_that("all scrapers parse browser results after HTTP 403 and 405", {
       "trying browser-assisted"
     )
     expect_equal(history$history$event_no, 1000L)
+    expect_equal(history$metadata$retrieval_method, "browser")
     expect_equal(history$history$finishers, 6204L)
     expect_equal(history$history$volunteers, 136L)
     expect_equal(history$history$date, as.Date("2024-08-31"))
@@ -111,6 +113,7 @@ test_that("all scrapers parse browser results after HTTP 403 and 405", {
       "trying browser-assisted"
     )
     expect_equal(result$results$id, "493595")
+    expect_equal(result$metadata$retrieval_method, "browser")
     expect_equal(result$results$parkrunner, "Example RUNNER")
     expect_equal(as.numeric(result$results$time), 1500)
     expect_equal(result$volunteers$role, "Marshal")
@@ -243,13 +246,15 @@ test_that("shared retrieval preserves existing HTTP timeout settings", {
     },
     .package = "httr"
   )
-  get_result(event = "bushy", timeout = NULL)
+  result <- get_result(event = "bushy", timeout = NULL)
+  expect_equal(result$metadata$retrieval_method, "http")
   expect_length(configs, 1L)
   get_result(event = "bushy", timeout = 1.25)
   expect_equal(configs[[2]]$options$timeout_ms, 1250)
 
   html <- browser_fixture("history")
-  get_event_history(event = "bushy")
+  history <- get_event_history(event = "bushy")
+  expect_equal(history$metadata$retrieval_method, "http")
   expect_equal(configs[[2]]$options$timeout_ms, 15000)
 
   html <- browser_fixture("runs")

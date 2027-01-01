@@ -55,11 +55,12 @@ and \code{processx} packages and an installed Chrome or Chromium browser.}
 navigation. Defaults to 120.}
 }
 \value{
-A list containing two elements:
+A list containing four elements:
 \describe{
 \item{results}{A data frame (tibble) with parkrun results (position, parkrunner, time, ag, id).}
 \item{volunteers}{A dataframe with volunteer IDs and names.}
 \item{date}{The date of the event in ISO format (YYYY-MM-DD).}
+\item{metadata}{Retrieval metadata, including the method used.}
 
 }
 }
@@ -74,4 +75,6 @@ where any CAPTCHA must be completed manually. It does not use headless
 Chrome, solve CAPTCHAs, or copy cookies from another browser. It requires
 a graphical desktop. Non-interactive sessions do not enable the fallback
 by default. Browser failures retain the original HTTP error.
+The returned \code{metadata$retrieval_method} is \code{"http"} for a direct HTTP
+response or \code{"browser"} for the visible Chrome fallback.
 }
