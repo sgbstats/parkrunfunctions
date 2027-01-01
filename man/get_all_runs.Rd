@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_all_runs.R
 \name{get_all_runs}
 \alias{get_all_runs}
-\title{Get All Runs for a Parkrunner}
+\title{Get All Runs for a parkrunner}
 \usage{
 get_all_runs(
   id = NULL,
@@ -31,5 +31,9 @@ get_all_runs(
 A list of class \code{parkrun_results} containing the runner's name, ID, and a data frame of results.
 }
 \description{
-Scrapes the "All Runs" page for a given Parkrunner ID.
+Scrapes the "All Runs" page for a given parkrunner ID.
+}
+\details{
+HTTP, network, and parsing errors are raised to the caller. Non-200
+responses include the HTTP status code and requested URL in the error.
 }
