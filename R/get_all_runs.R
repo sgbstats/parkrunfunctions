@@ -7,10 +7,19 @@
 #' @param headers A named character vector of HTTP headers.
 #' @param as_hms Return times as hms
 #' @param as_Date Return dates as Date
+#' @param browser_fallback Use a Chrome browser when HTTP 403 or 405 blocks the
+#'   request. Defaults to `interactive()`. Requires the optional `chromote`
+#'   package and an installed Chrome or Chromium browser.
+#' @param browser_timeout Maximum seconds to wait for browser results after
+#'   navigation. Defaults to 120.
 #'
 #' @return A list of class `parkrun_results` containing the runner's name, ID, and a data frame of results.
 #' @details HTTP, network, and parsing errors are raised to the caller. Non-200
 #'   responses include the HTTP status code and requested URL in the error.
+#'   In interactive R sessions, the browser fallback opens a viewer where any
+#'   CAPTCHA must be completed manually. It does not solve CAPTCHAs or copy
+#'   cookies from another browser. Non-interactive sessions do not enable the
+#'   fallback by default. Browser failures retain the original HTTP error.
 #' @export
 #' @importFrom stringr str_remove_all str_extract str_trim str_sub
 #' @importFrom httr GET add_headers status_code content
@@ -32,7 +41,9 @@ get_all_runs = function(
     `Connection` = "keep-alive"
   ),
   as_hms = FALSE,
-  as_Date = FALSE
+  as_Date = FALSE,
+  browser_fallback = interactive(),
+  browser_timeout = 120
 ) {
   if (is.null(id)) {
     id = stringr::str_remove_all(as.character(url), "\\D")
@@ -40,12 +51,14 @@ get_all_runs = function(
   id = stringr::str_remove_all(as.character(id), "\\D")
 
   url = glue::glue("https://www.parkrun.org.uk/parkrunner/{id}/all/")
-  response = httr::GET(url, add_headers(.headers = headers))
-
-  if (httr::status_code(response) != 200) {
-    stop(sprintf("Request failed [%d] for %s", httr::status_code(response), url))
-  }
-  html <- content(response, as = "text", encoding = "UTF-8") |> read_html()
+  html <- read_parkrun_page(
+    url, headers, browser_fallback, browser_timeout,
+    browser_ready = function(html) {
+      heading <- rvest::html_elements(html, "h2") |> rvest::html_text2()
+      length(rvest::html_elements(html, "table#results")) >= 3L &&
+        any(grepl(paste0("(A", id, ")"), heading, fixed = TRUE))
+    }
+  )
   tables <- html |> html_elements("table#results")
   results = tables[[3]] |> html_table()
   href = tables[[3]] |>

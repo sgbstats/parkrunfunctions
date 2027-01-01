@@ -64,7 +64,9 @@ test_that("HTTP failures reach the caller with the status and requested URL", {
 
   for (value in c(405L, 403L, 500L)) {
     status <- value
-    failure <- tryCatch(get_all_runs("A493595"), error = identity)
+    failure <- tryCatch(
+      get_all_runs("A493595", browser_fallback = FALSE), error = identity
+    )
     expect_s3_class(failure, "error")
     expect_equal(
       conditionMessage(failure),
@@ -76,11 +78,17 @@ test_that("HTTP failures reach the caller with the status and requested URL", {
   }
 
   expect_error(
-    get_all_runs(id = 493595, url = "https://www.parkrun.org.uk/parkrunner/4087050/"),
+    get_all_runs(
+      id = 493595, url = "https://www.parkrun.org.uk/parkrunner/4087050/",
+      browser_fallback = FALSE
+    ),
     "493595/all/", fixed = TRUE
   )
   expect_error(
-    get_all_runs(url = "https://www.parkrun.org.uk/parkrunner/493595/"),
+    get_all_runs(
+      url = "https://www.parkrun.org.uk/parkrunner/493595/",
+      browser_fallback = FALSE
+    ),
     "493595/all/", fixed = TRUE
   )
 })

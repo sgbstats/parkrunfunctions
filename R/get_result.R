@@ -1,6 +1,6 @@
-#' Get Parkrun Results and Volunteer IDs
+#' Get parkrun Results and Volunteer IDs
 #'
-#' Scrapes the results table and volunteer IDs from a specific Parkrun event URL.
+#' Scrapes the results table and volunteer IDs from a specific parkrun event URL.
 #'
 #' @param url A character string specifying the URL of the parkrun results page. Non-uk prs need a url or update the domain.
 #' @param event The parkrun event short name (e.g., "bushy"). Required if `url` is not provided.
@@ -13,6 +13,8 @@
 #' @param timeout Control httr timeout
 #' @param extra_data Extract extra data from results table (currently number of finishes)
 #' @param date_fmt Format for the date (default is "%Y-%m-%d") for event_date
+#' @inheritParams get_all_runs
+#' @inherit get_all_runs details
 #'
 #'
 #' @return A list containing two elements:
@@ -48,7 +50,9 @@ get_result <- function(
   as_Date = FALSE,
   timeout = 15,
   extra_data = FALSE,
-  date_fmt = "%Y-%m-%d"
+  date_fmt = "%Y-%m-%d",
+  browser_fallback = interactive(),
+  browser_timeout = 120
 ) {
   if (is.null(url)) {
     if (is.null(event) || is.null(domain)) {
@@ -78,19 +82,17 @@ get_result <- function(
     }
   }
 
-  if (is.null(timeout)) {
-    response <- GET(url, add_headers(.headers = headers))
-  } else {
-    response <- GET(url, add_headers(.headers = headers), timeout(timeout))
-  }
+  html <- read_parkrun_page(
+    url, headers, browser_fallback, browser_timeout,
+    browser_ready = function(html) {
+      length(rvest::html_elements(html, "div.Results.Results table")) > 0L &&
+        length(rvest::html_elements(html, "span.format-date")) > 0L
+    },
+    http_timeout = timeout
+  )
 
   tryCatch(
     {
-      if (status_code(response) != 200) {
-        stop(sprintf("Request failed [%d] for %s", status_code(response), url))
-      }
-      html <- content(response, as = "text", encoding = "UTF-8") |> read_html()
-
       event_date <- html |>
         html_element("span.format-date") |>
         html_text() |>

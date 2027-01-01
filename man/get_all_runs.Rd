@@ -13,7 +13,9 @@ get_all_runs(
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     `Accept-Language` = "en-US,en;q=0.9", Connection = "keep-alive"),
   as_hms = FALSE,
-  as_Date = FALSE
+  as_Date = FALSE,
+  browser_fallback = interactive(),
+  browser_timeout = 120
 )
 }
 \arguments{
@@ -26,6 +28,13 @@ get_all_runs(
 \item{as_hms}{Return times as hms}
 
 \item{as_Date}{Return dates as Date}
+
+\item{browser_fallback}{Use a Chrome browser when HTTP 403 or 405 blocks the
+request. Defaults to \code{interactive()}. Requires the optional \code{chromote}
+package and an installed Chrome or Chromium browser.}
+
+\item{browser_timeout}{Maximum seconds to wait for browser results after
+navigation. Defaults to 120.}
 }
 \value{
 A list of class \code{parkrun_results} containing the runner's name, ID, and a data frame of results.
@@ -36,4 +45,8 @@ Scrapes the "All Runs" page for a given parkrunner ID.
 \details{
 HTTP, network, and parsing errors are raised to the caller. Non-200
 responses include the HTTP status code and requested URL in the error.
+In interactive R sessions, the browser fallback opens a viewer where any
+CAPTCHA must be completed manually. It does not solve CAPTCHAs or copy
+cookies from another browser. Non-interactive sessions do not enable the
+fallback by default. Browser failures retain the original HTTP error.
 }

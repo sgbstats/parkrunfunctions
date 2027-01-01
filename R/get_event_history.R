@@ -1,11 +1,13 @@
-#' Get Parkrun Results and Volunteer IDs
+#' Get parkrun Event History
 #'
-#' Scrapes the results table and volunteer IDs from a specific Parkrun event URL.
+#' Scrapes the event history table from a parkrun event URL.
 #'
 #' @param url A character string specifying the URL of the parkrun results page. Non-uk prs need a url or update the domain.
 #' @param event The parkrun event short name (e.g., "bushy"). Required if `url` is not provided.
 #' @param domain The parkrun domain (default is "parkrun.org.uk").
 #' @param headers A named character vector of HTTP headers to use for the request.
+#' @inheritParams get_all_runs
+#' @inherit get_all_runs details
 
 #' @export
 #' @importFrom httr GET add_headers timeout status_code content
@@ -21,7 +23,9 @@ get_event_history = function(
     `Accept` = "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     `Accept-Language` = "en-US,en;q=0.9",
     `Connection` = "keep-alive"
-  )
+  ),
+  browser_fallback = interactive(),
+  browser_timeout = 120
 ) {
   if (is.null(url)) {
     if (is.null(event)) {
@@ -29,14 +33,15 @@ get_event_history = function(
     }
     url = glue::glue("https://{domain}/{event}/results/eventhistory/")
   }
-  response = httr::GET(url, add_headers(.headers = headers), timeout(15))
+  html <- read_parkrun_page(
+    url, headers, browser_fallback, browser_timeout,
+    browser_ready = function(html) {
+      length(rvest::html_elements(html, "table.Results-table")) > 0L
+    },
+    http_timeout = 15
+  )
   tryCatch(
     {
-      if (status_code(response) != 200) {
-        stop(sprintf("Request failed [%d] for %s", status_code(response), url))
-      }
-      html <- content(response, as = "text", encoding = "UTF-8") |> read_html()
-
       tables <- html |> html_element("table.Results-table")
 
       results <- tables |>

@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_result.R
 \name{get_result}
 \alias{get_result}
-\title{Get Parkrun Results and Volunteer IDs}
+\title{Get parkrun Results and Volunteer IDs}
 \usage{
 get_result(
   url = NULL,
@@ -19,7 +19,9 @@ get_result(
   as_Date = FALSE,
   timeout = 15,
   extra_data = FALSE,
-  date_fmt = "\%Y-\%m-\%d"
+  date_fmt = "\%Y-\%m-\%d",
+  browser_fallback = interactive(),
+  browser_timeout = 120
 )
 }
 \arguments{
@@ -44,6 +46,13 @@ get_result(
 \item{extra_data}{Extract extra data from results table (currently number of finishes)}
 
 \item{date_fmt}{Format for the date (default is "\%Y-\%m-\%d") for event_date}
+
+\item{browser_fallback}{Use a Chrome browser when HTTP 403 or 405 blocks the
+request. Defaults to \code{interactive()}. Requires the optional \code{chromote}
+package and an installed Chrome or Chromium browser.}
+
+\item{browser_timeout}{Maximum seconds to wait for browser results after
+navigation. Defaults to 120.}
 }
 \value{
 A list containing two elements:
@@ -55,5 +64,13 @@ A list containing two elements:
 }
 }
 \description{
-Scrapes the results table and volunteer IDs from a specific Parkrun event URL.
+Scrapes the results table and volunteer IDs from a specific parkrun event URL.
+}
+\details{
+HTTP, network, and parsing errors are raised to the caller. Non-200
+responses include the HTTP status code and requested URL in the error.
+In interactive R sessions, the browser fallback opens a viewer where any
+CAPTCHA must be completed manually. It does not solve CAPTCHAs or copy
+cookies from another browser. Non-interactive sessions do not enable the
+fallback by default. Browser failures retain the original HTTP error.
 }

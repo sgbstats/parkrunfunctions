@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_event_history.R
 \name{get_event_history}
 \alias{get_event_history}
-\title{Get Parkrun Results and Volunteer IDs}
+\title{Get parkrun Event History}
 \usage{
 get_event_history(
   url = NULL,
@@ -12,7 +12,9 @@ get_event_history(
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
     Accept =
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-    `Accept-Language` = "en-US,en;q=0.9", Connection = "keep-alive")
+    `Accept-Language` = "en-US,en;q=0.9", Connection = "keep-alive"),
+  browser_fallback = interactive(),
+  browser_timeout = 120
 )
 }
 \arguments{
@@ -23,7 +25,22 @@ get_event_history(
 \item{domain}{The parkrun domain (default is "parkrun.org.uk").}
 
 \item{headers}{A named character vector of HTTP headers to use for the request.}
+
+\item{browser_fallback}{Use a Chrome browser when HTTP 403 or 405 blocks the
+request. Defaults to \code{interactive()}. Requires the optional \code{chromote}
+package and an installed Chrome or Chromium browser.}
+
+\item{browser_timeout}{Maximum seconds to wait for browser results after
+navigation. Defaults to 120.}
 }
 \description{
-Scrapes the results table and volunteer IDs from a specific Parkrun event URL.
+Scrapes the event history table from a parkrun event URL.
+}
+\details{
+HTTP, network, and parsing errors are raised to the caller. Non-200
+responses include the HTTP status code and requested URL in the error.
+In interactive R sessions, the browser fallback opens a viewer where any
+CAPTCHA must be completed manually. It does not solve CAPTCHAs or copy
+cookies from another browser. Non-interactive sessions do not enable the
+fallback by default. Browser failures retain the original HTTP error.
 }

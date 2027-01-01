@@ -33,8 +33,7 @@ containing the runner’s name, ID, and a data frame of all their results.
 
 HTTP, network, and parsing failures raise errors to the caller instead of
 returning `NULL`. HTTP errors include the status code and requested URL.
-An outer `tryCatch()` can capture these failures. A server response such
-as HTTP 405 still prevents results from being retrieved.
+An outer `tryCatch()` can capture these failures.
 
 ``` r
 parkrunner_id <- 1674
@@ -64,6 +63,34 @@ event_results_alt <- get_result(event = "bushy", event_no = 1)
 print(head(event_results$results))
 print(head(event_results$volunteers))
 ```
+
+### Browser-assisted fallback
+
+All three scrapers (`get_all_runs()`, `get_result()`, and `get_event_history()`)
+support `browser_fallback` and `browser_timeout`. When enabled, HTTP 403 or 405
+starts a separate Chrome session and passes the loaded HTML to the existing
+parser. Other HTTP errors and network failures do not trigger the fallback.
+
+The fallback requires the optional `chromote` package and an installed Chrome
+or Chromium browser. It is enabled by default only in interactive R sessions.
+An interactive viewer allows manual CAPTCHA completion; the package does not
+solve CAPTCHAs or use cookies from the user's existing browser. Browser access
+can still be refused.
+
+``` r
+runner_history <- get_all_runs(
+  id = 493595,
+  browser_fallback = TRUE,
+  browser_timeout = 120
+)
+```
+
+`browser_timeout` limits navigation and, separately, the wait for results after
+navigation, in seconds. The browser session closes on success, error, or
+interruption. Unattended jobs default to HTTP-only retrieval; an explicit
+`browser_fallback = TRUE` can work only if no manual challenge is needed.
+`browser_fallback = FALSE` preserves HTTP-only behavior. Browser failures
+include the original HTTP status and URL.
 
 The results contain name, id, time and age grade. \## License
 
